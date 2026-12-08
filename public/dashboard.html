@@ -83,6 +83,7 @@
             <input id="f-num" placeholder="Invoice # (e.g. INV-2026-1088)" required>
             <input id="f-cust" placeholder="Customer Company Name" required>
             <input id="f-email" type="email" placeholder="AP Email (billing@client.com)">
+            <input id="f-phone" type="tel" placeholder="AP Mobile (+15551234567 for RCS/SMS)">
             <input id="f-amt" type="number" step="0.01" placeholder="Amount USD (e.g. 2450)" required>
             <input id="f-days" type="number" placeholder="Days Overdue (e.g. 28)" value="25">
             <button class="btn btn-primary" style="width:100%;" type="submit">Import &amp; Generate 1-Click Pay Link</button>
@@ -163,7 +164,24 @@
       if (data.preview) {
         const box = document.getElementById('nudge-preview');
         box.style.display = 'block';
-        box.textContent = `${data.preview.label}\nSubject: ${data.preview.subject}\n\n${data.preview.emailBody}\n\n[SMS] ${data.preview.smsBody}`;
+        const rc = data.preview.rcsCard;
+        box.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;">
+          <div>
+            <div style="font-weight:700;color:#fff;margin-bottom:6px;">Email (${data.preview.label})</div>
+            <div style="color:#94a3b8;margin-bottom:6px;">Subject: ${data.preview.subject}</div>
+            <div style="white-space:pre-wrap;">${data.preview.emailBody}</div>
+          </div>
+          <div style="background:#0f172a;border:1px solid #334155;border-radius:12px;padding:12px;">
+            <div style="font-size:11px;color:#38bdf8;font-weight:700;margin-bottom:6px;">RCS RICH CARD (Verified Sender · Auto SMS Fallback)</div>
+            <div style="font-weight:700;color:#fff;font-size:13px;">${rc.verifiedSender} ✓</div>
+            <div style="font-weight:700;color:#e2e8f0;margin-top:6px;">${rc.title}</div>
+            <div style="color:#94a3b8;font-size:11.5px;margin:4px 0 10px;">${rc.subtitle}</div>
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              ${rc.actions.map(a => `<a href="${a.url}" target="_blank" style="display:block;text-align:center;padding:7px 10px;border-radius:8px;background:#2563eb;color:#fff;text-decoration:none;font-weight:600;font-size:12px;">${a.label}</a>`).join('')}
+            </div>
+            <div style="margin-top:10px;padding-top:8px;border-top:1px solid #1e293b;font-size:11px;color:#94a3b8;"><strong>SMS Fallback:</strong> ${data.preview.smsBody}</div>
+          </div>
+        </div>`;
       }
       load();
     }
@@ -200,6 +218,7 @@
           invoiceNumber: document.getElementById('f-num').value,
           customerName: document.getElementById('f-cust').value,
           customerEmail: document.getElementById('f-email').value,
+          customerPhone: document.getElementById('f-phone').value,
           amountDollars: document.getElementById('f-amt').value,
           daysOverdue: document.getElementById('f-days').value
         })

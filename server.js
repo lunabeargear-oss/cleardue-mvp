@@ -6,6 +6,7 @@ const Stripe = require('stripe');
 const { readDb, writeDb } = require('./lib/db');
 const { getNextTouch, formatMoney } = require('./lib/templates');
 const qbo = require('./lib/qbo');
+const messaging = require('./lib/messaging');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -367,28 +368,28 @@ app.post('/api/invoices/:id/send-nudge', async (req, res) => {
   const emailBody = template.email(inv, db.merchant, payUrl);
   const smsBody = template.sms(inv, db.merchant, payUrl);
 
-  let deliveryNote = 'Simulated (add RESEND_API_KEY / TWILIO keys in .env for live send)';
+  let emailResult = { note: 'Email skipped (no email on invoice)' };
+  let mobileResult = { note: 'SMS/RCS skipped (no phone on invoice)', rcsCard: messaging.buildRcsCardPayload(inv, db.merchant, payUrl), smsFallback: smsBody };
 
-  if (process.env.RESEND_API_KEY && !process.env.RESEND_API_KEY.includes('replace_me') && inv.customerEmail) {
-    try {
-      await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${process.env.RESEND_API_KEY}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          from: process.env.RESEND_FROM || 'billing@cleardue.io',
-          to: [inv.customerEmail],
-          subject,
-          text: emailBody
-        })
-      });
-      deliveryNote = `Sent live email to ${inv.customerEmail}`;
-    } catch (e) {
-      deliveryNote = `Email fallback logged (${e.message})`;
-    }
+  try {
+    emailResult = await messaging.sendEmail({ to: inv.customerEmail, subject, text: emailBody });
+  } catch (e) {
+    emailResult = { sent: false, note: `Email error: ${e.message}` };
   }
+
+  try {
+    mobileResult = await messaging.sendTwilioRcsOrSms({
+      to: inv.customerPhone,
+      smsBody,
+      inv,
+      merchant: db.merchant,
+      payUrl
+    });
+  } catch (e) {
+    mobileResult = { sent: false, note: `Twilio error: ${e.message}`, rcsCard: messaging.buildRcsCardPayload(inv, db.merchant, payUrl), smsFallback: smsBody };
+  }
+
+  const deliveryNote = `${emailResult.note} · ${mobileResult.note}`;
 
   inv.touchCount = Math.min(5, inv.touchCount + 1);
   inv.lastNudgeAt = new Date().toISOString();
@@ -402,7 +403,15 @@ app.post('/api/invoices/:id/send-nudge', async (req, res) => {
 
   res.json({
     invoice: inv,
-    preview: { label: template.label, subject, emailBody, smsBody, payUrl },
+    preview: {
+      label: template.label,
+      subject,
+      emailBody,
+      smsBody,
+      rcsCard: mobileResult.rcsCard,
+      payUrl
+    },
+    delivery: { email: emailResult, mobile: mobileResult },
     deliveryNote
   });
 });
