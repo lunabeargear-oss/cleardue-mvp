@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pay Invoice — ClearDue</title>
+  <style>
+    :root { --bg: #f8fafc; --card: #ffffff; --border: #e2e8f0; --text: #0f172a; --muted: #64748b; --accent: #2563eb; --green: #059669; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; max-width: 460px; width: 100%; padding: 28px; box-shadow: 0 10px 30px rgba(15,23,42,0.06); }
+    .merch { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .amount { font-size: 38px; font-weight: 800; margin: 10px 0 4px; font-variant-numeric: tabular-nums; }
+    .meta { font-size: 14px; color: var(--muted); margin-bottom: 22px; }
+    .opt { border: 1.5px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .opt.active { border-color: var(--accent); background: #eff6ff; }
+    .btn { width: 100%; padding: 14px; border-radius: 10px; border: none; background: var(--accent); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 8px; }
+    .paid-box { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; border-radius: 12px; padding: 18px; text-align: center; font-weight: 600; }
+    .viral { text-align: center; margin-top: 20px; font-size: 12px; color: var(--muted); }
+    .viral a { color: var(--accent); text-decoration: none; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div id="content">Loading invoice...</div>
+    <div class="viral">
+      Powered by <a href="/">ClearDue</a> &middot; Have overdue B2B invoices? Get paid faster.
+    </div>
+  </div>
+
+  <script>
+    const token = window.location.pathname.split('/').pop();
+    const fmt = c => '$' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    let selectedPlan = 'full';
+    let currentInv = null;
+
+    async function load() {
+      const res = await fetch('/api/pay/' + token);
+      if (!res.ok) {
+        document.getElementById('content').innerHTML = '<p>Invoice link not found.</p>';
+        return;
+      }
+      const { invoice, merchant } = await res.json();
+      currentInv = invoice;
+      render(invoice, merchant);
+    }
+
+    function render(inv, merch) {
+      const el = document.getElementById('content');
+      if (inv.status === 'paid') {
+        el.innerHTML = `
+          <div class="merch">${merch.companyName}</div>
+          <div class="amount">${fmt(inv.amountCents)}</div>
+          <div class="meta">Invoice ${inv.invoiceNumber} &middot; ${inv.customerName}</div>
+          <div class="paid-box">Paid in full. Receipt sent and all follow-up reminders have been stopped.</div>
+        `;
+        return;
+      }
+      const part = Math.ceil(inv.amountCents / 3);
+      el.innerHTML = `
+        <div class="merch">${merch.companyName}</div>
+        <div class="amount">${fmt(inv.amountCents)}</div>
+        <div class="meta">Invoice ${inv.invoiceNumber} for ${inv.customerName}</div>
+
+        <div class="opt ${selectedPlan === 'full' ? 'active' : ''}" onclick="pick('full')">
+          <div><strong>Pay in Full</strong><div style="font-size:12px;color:var(--muted)">ACH bank transfer, Card, or Apple Pay</div></div>
+          <strong>${fmt(inv.amountCents)}</strong>
+        </div>
+
+        <div class="opt ${selectedPlan === 'installments_3' ? 'active' : ''}" onclick="pick('installments_3')">
+          <div><strong>3 Monthly Installments</strong><div style="font-size:12px;color:var(--muted)">Zero paperwork, auto-scheduled</div></div>
+          <strong>${fmt(part)}/mo</strong>
+        </div>
+
+        <button class="btn" id="pay-btn" onclick="payNow()">Pay ${selectedPlan === 'full' ? fmt(inv.amountCents) : fmt(part)} Now</button>
+      `;
+    }
+
+    window.pick = function(plan) {
+      selectedPlan = plan;
+      load();
+    };
+
+    window.payNow = async function() {
+      const btn = document.getElementById('pay-btn');
+      btn.disabled = true;
+      btn.textContent = 'Processing...';
+      const res = await fetch('/api/pay/' + token + '/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan: selectedPlan })
+      });
+      const data = await res.json();
+      if (data.checkoutUrl) window.location.href = data.checkoutUrl;
+      else load();
+    };
+
+    load();
+  </script>
+</body>
+</html>

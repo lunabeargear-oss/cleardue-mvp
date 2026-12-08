@@ -1,0 +1,36 @@
+services:
+  - type: web
+    name: cleardue-app
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SUCCESS_FEE_BPS
+        value: "800"
+      - key: DEMO_MODE
+        value: "true"
+      - key: BASE_URL
+        sync: false
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: QBO_CLIENT_ID
+        sync: false
+      - key: QBO_CLIENT_SECRET
+        sync: false
+      - key: QBO_ENV
+        value: sandbox
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM
+        value: "billing@cleardue.io"
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_FROM_NUMBER
+        sync: false

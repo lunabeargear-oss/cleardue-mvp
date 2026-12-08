@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ClearDue — Client Recovery Dashboard</title>
+  <style>
+    :root { --bg: #0b0f19; --card: #121826; --card2: #182133; --border: #243047; --text: #f3f6fb; --muted: #94a3b8; --accent: #3b82f6; --green: #10b981; --qbo: #2ca01c; --amber: #f59e0b; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+    .wrap { max-width: 1140px; margin: 0 auto; padding: 20px 18px 60px; }
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+    .brand { font-weight: 700; font-size: 20px; text-decoration: none; color: var(--text); }
+    .brand span { color: var(--accent); }
+    .btn { padding: 9px 14px; border-radius: 8px; border: none; font-weight: 600; cursor: pointer; font-size: 13px; text-decoration: none; display: inline-block; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-green { background: var(--green); color: #052e1f; }
+    .btn-qbo { background: var(--qbo); color: #fff; }
+    .btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    .toast { display: none; background: rgba(16,185,129,0.16); border: 1px solid rgba(16,185,129,0.4); color: #a7f3d0; padding: 10px 14px; border-radius: 10px; font-size: 13px; margin-bottom: 16px; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 22px; }
+    .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .kpi-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-size: 26px; font-weight: 700; margin-top: 6px; font-variant-numeric: tabular-nums; }
+    .grid { display: grid; grid-template-columns: 2fr 1fr; gap: 18px; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+    h2 { margin: 0 0 14px; font-size: 16px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; display: inline-block; }
+    .b-overdue { background: rgba(245,158,11,0.18); color: var(--amber); }
+    .b-paid { background: rgba(16,185,129,0.18); color: var(--green); }
+    .b-qbo { background: rgba(44,160,28,0.2); color: #6ee760; margin-left: 6px; }
+    input { width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--card2); color: var(--text); font-size: 13px; margin-bottom: 10px; }
+    .log-item { font-size: 12px; color: var(--muted); padding: 9px 0; border-bottom: 1px solid var(--border); }
+    .preview-box { margin-top: 12px; background: var(--card2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: 12px; white-space: pre-wrap; color: #cbd5e1; display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <a class="brand" href="/">Clear<span>Due</span></a>
+        <span id="merch-name" style="margin-left:10px; color:var(--muted); font-size:14px;"></span>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <span id="qbo-status" class="badge b-overdue">QuickBooks: Not Linked</span>
+        <a id="btn-qbo-connect" class="btn btn-qbo" href="/api/qbo/connect">Connect QuickBooks</a>
+        <button id="btn-qbo-sync" class="btn btn-qbo" style="display:none;">Sync Overdue Invoices</button>
+        <span id="connect-status" class="badge b-overdue">Stripe Connect: Not Linked</span>
+        <button id="btn-connect" class="btn btn-green">Connect Stripe Express</button>
+      </div>
+    </header>
+
+    <div id="toast" class="toast"></div>
+
+    <div class="kpis">
+      <div class="kpi"><div class="kpi-label">Active Overdue AR</div><div class="kpi-val" id="k-overdue">$0</div></div>
+      <div class="kpi"><div class="kpi-label">Total Recovered</div><div class="kpi-val" style="color:var(--green)" id="k-recovered">$0</div></div>
+      <div class="kpi"><div class="kpi-label">ClearDue Daily Fees (8%)</div><div class="kpi-val" style="color:var(--accent)" id="k-fees">$0</div></div>
+    </div>
+
+    <div class="grid">
+      <div class="panel">
+        <h2>Overdue Invoices &amp; Automated Recovery</h2>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>Invoice</th><th>Customer</th><th>Amount</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="inv-body"></tbody>
+          </table>
+        </div>
+        <div id="nudge-preview" class="preview-box"></div>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:18px;">
+        <div class="panel">
+          <h2>Add Overdue Invoice Manually</h2>
+          <form id="add-form">
+            <input id="f-num" placeholder="Invoice # (e.g. INV-2026-1088)" required>
+            <input id="f-cust" placeholder="Customer Company Name" required>
+            <input id="f-email" type="email" placeholder="AP Email (billing@client.com)">
+            <input id="f-amt" type="number" step="0.01" placeholder="Amount USD (e.g. 2450)" required>
+            <input id="f-days" type="number" placeholder="Days Overdue (e.g. 28)" value="25">
+            <button class="btn btn-primary" style="width:100%;" type="submit">Import &amp; Generate 1-Click Pay Link</button>
+          </form>
+        </div>
+
+        <div class="panel">
+          <h2>Live Payout &amp; Recovery Feed</h2>
+          <div id="activity-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const fmt = c => '$' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+    }
+
+    async function load() {
+      const res = await fetch('/api/state');
+      const data = await res.json();
+      document.getElementById('merch-name').textContent = data.merchant.companyName;
+      document.getElementById('k-overdue').textContent = fmt(data.metrics.totalOverdueCents);
+      document.getElementById('k-recovered').textContent = fmt(data.metrics.totalRecoveredCents);
+      document.getElementById('k-fees').textContent = fmt(data.metrics.totalFeeCents);
+
+      const cs = document.getElementById('connect-status');
+      const bc = document.getElementById('btn-connect');
+      if (data.merchant.stripeConnected) {
+        cs.textContent = 'Stripe Connect: Active (8% Auto-Split)';
+        cs.className = 'badge b-paid';
+        bc.style.display = 'none';
+      }
+
+      const qs = document.getElementById('qbo-status');
+      const bqc = document.getElementById('btn-qbo-connect');
+      const bqs = document.getElementById('btn-qbo-sync');
+      if (data.merchant.qbo && data.merchant.qbo.connected) {
+        qs.textContent = `QuickBooks: Connected (${data.merchant.qbo.mode || 'live'})`;
+        qs.className = 'badge b-paid';
+        bqc.style.display = 'none';
+        bqs.style.display = 'inline-block';
+      }
+
+      const tbody = document.getElementById('inv-body');
+      tbody.innerHTML = data.invoices.map(inv => `
+        <tr>
+          <td>
+            <strong>${inv.invoiceNumber}</strong>
+            ${inv.source === 'quickbooks' ? '<span class="badge b-qbo">QBO</span>' : ''}
+            <div style="font-size:11px;color:var(--muted)">Touch ${inv.touchCount}/5</div>
+          </td>
+          <td>${inv.customerName}<div style="font-size:11px;color:var(--muted)">${inv.customerEmail || ''}</div></td>
+          <td style="font-variant-numeric:tabular-nums;"><strong>${fmt(inv.amountCents)}</strong></td>
+          <td>${inv.status === 'paid'
+            ? '<span class="badge b-paid">Paid</span>'
+            : `<span class="badge b-overdue">${inv.daysOverdue}d overdue</span>`}</td>
+          <td style="white-space:nowrap;">
+            ${inv.status !== 'paid' ? `<button class="btn btn-primary" onclick="sendNudge('${inv.id}')">Send Nudge</button>` : ''}
+            <a class="btn btn-ghost" href="/pay/${inv.token}" target="_blank">Pay Link</a>
+          </td>
+        </tr>
+      `).join('');
+
+      document.getElementById('activity-list').innerHTML = data.activity.map(a =>
+        `<div class="log-item">${a.message}</div>`
+      ).join('');
+    }
+
+    async function sendNudge(id) {
+      const res = await fetch(`/api/invoices/${id}/send-nudge`, { method: 'POST' });
+      const data = await res.json();
+      if (data.preview) {
+        const box = document.getElementById('nudge-preview');
+        box.style.display = 'block';
+        box.textContent = `${data.preview.label}\nSubject: ${data.preview.subject}\n\n${data.preview.emailBody}\n\n[SMS] ${data.preview.smsBody}`;
+      }
+      load();
+    }
+
+    document.getElementById('btn-qbo-sync').addEventListener('click', async () => {
+      const btn = document.getElementById('btn-qbo-sync');
+      btn.disabled = true;
+      btn.textContent = 'Syncing QuickBooks...';
+      try {
+        const res = await fetch('/api/qbo/sync', { method: 'POST' });
+        const data = await res.json();
+        if (data.error) showToast('QuickBooks sync error: ' + data.error);
+        else showToast(`Synced ${data.importedCount} overdue invoice(s) from QuickBooks Online (${data.skippedCount} already imported).`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sync Overdue Invoices';
+        load();
+      }
+    });
+
+    document.getElementById('btn-connect').addEventListener('click', async () => {
+      const res = await fetch('/api/connect/onboard', { method: 'POST' });
+      const data = await res.json();
+      if (data.url) window.location.href = data.url;
+      else load();
+    });
+
+    document.getElementById('add-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await fetch('/api/invoices', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          invoiceNumber: document.getElementById('f-num').value,
+          customerName: document.getElementById('f-cust').value,
+          customerEmail: document.getElementById('f-email').value,
+          amountDollars: document.getElementById('f-amt').value,
+          daysOverdue: document.getElementById('f-days').value
+        })
+      });
+      e.target.reset();
+      load();
+    });
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('qbo') === 'connected') showToast('QuickBooks Online connected! Click "Sync Overdue Invoices" to auto-import past-due AR.');
+    if (params.get('qbo_error')) showToast('QuickBooks OAuth error: ' + params.get('qbo_error'));
+
+    load();
+  </script>
+</body>
+</html>
