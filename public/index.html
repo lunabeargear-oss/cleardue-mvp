@@ -3,81 +3,95 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ClearDue — Collect Overdue B2B Invoices Without Burning Relationships</title>
+  <title>ClearDue — Collect Overdue B2B Invoices Effortlessly</title>
   <style>
-    :root { --bg: #0b0f19; --card: #121826; --border: #243047; --text: #f3f6fb; --muted: #94a3b8; --accent: #3b82f6; --green: #10b981; }
+    :root { --bg: #0b1020; --surface: #121a2f; --surface2: #18233d; --border: #253352; --text: #f8fafc; --muted: #94a3b8; --accent: #3b82f6; --accent-hover: #2563eb; --green: #10b981; }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.55; }
-    .wrap { max-width: 1040px; margin: 0 auto; padding: 24px 20px 64px; }
-    nav { display: flex; justify-content: space-between; align-items: center; padding: 12px 0 40px; }
-    .brand { font-weight: 700; font-size: 20px; letter-spacing: -0.02em; }
+    .topnav { position: sticky; top: 0; z-index: 40; backdrop-filter: blur(10px); background: rgba(11,16,32,0.88); border-bottom: 1px solid var(--border); }
+    .topnav-inner { max-width: 1080px; margin: 0 auto; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .brand { font-weight: 800; font-size: 20px; letter-spacing: -0.02em; color: var(--text); text-decoration: none; }
     .brand span { color: var(--accent); }
-    .btn { display: inline-block; padding: 12px 22px; border-radius: 10px; font-weight: 600; text-decoration: none; cursor: pointer; border: none; font-size: 15px; }
+    .nav-links { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .nav-link { color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 500; padding: 8px 12px; border-radius: 8px; }
+    .nav-link:hover { color: var(--text); background: var(--surface); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 11px 20px; border-radius: 10px; font-weight: 600; text-decoration: none; cursor: pointer; border: none; font-size: 14px; transition: background 0.15s ease; }
     .btn-primary { background: var(--accent); color: #fff; }
-    .btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
-    .hero { text-align: center; padding: 28px 0 48px; }
-    .pill { display: inline-block; padding: 6px 14px; border-radius: 999px; background: rgba(16,185,129,0.14); color: var(--green); font-size: 13px; font-weight: 600; margin-bottom: 18px; }
-    h1 { font-size: clamp(32px, 5vw, 52px); line-height: 1.1; margin: 0 0 18px; letter-spacing: -0.03em; }
-    .sub { color: var(--muted); font-size: 18px; max-width: 660px; margin: 0 auto 28px; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-ghost { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+    .btn-ghost:hover { background: var(--surface2); }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 40px 20px 72px; }
+    .hero { text-align: center; max-width: 760px; margin: 0 auto 48px; }
+    .pill { display: inline-block; padding: 6px 14px; border-radius: 999px; background: rgba(16,185,129,0.14); color: var(--green); font-size: 13px; font-weight: 600; margin-bottom: 16px; }
+    h1 { font-size: clamp(32px, 5vw, 50px); line-height: 1.1; margin: 0 0 16px; letter-spacing: -0.03em; }
+    .sub { color: var(--muted); font-size: 18px; margin: 0 0 28px; }
     .cta-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; margin-top: 36px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 22px; }
-    .card h3 { margin: 0 0 8px; font-size: 17px; }
+    .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 20px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px; }
+    .step-num { width: 28px; height: 28px; border-radius: 8px; background: rgba(59,130,246,0.18); color: #93c5fd; font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 12px; }
+    .card h3 { margin: 0 0 6px; font-size: 16px; }
     .card p { margin: 0; color: var(--muted); font-size: 14px; }
-    .compare { margin-top: 48px; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 26px; }
-    table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 14px; }
+    .compare { margin-top: 40px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 26px; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 14px; min-width: 480px; }
     th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--border); }
     th { color: var(--muted); font-weight: 600; }
     .good { color: var(--green); font-weight: 600; }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <nav>
-      <div class="brand">Clear<span>Due</span></div>
-      <div style="display:flex; gap:10px;">
-        <a class="btn btn-ghost" href="/pay/pay-northstar-4820">See 1-Click Pay Link</a>
-        <a class="btn btn-primary" href="/dashboard">Open Dashboard</a>
+  <nav class="topnav">
+    <div class="topnav-inner">
+      <a class="brand" href="/">Clear<span>Due</span></a>
+      <div class="nav-links">
+        <a class="nav-link" href="#how">How It Works</a>
+        <a class="nav-link" href="#compare">Compare</a>
+        <a class="nav-link" href="/pay/pay-northstar-4820">Customer Pay Demo</a>
+        <a class="btn btn-primary" href="/dashboard">Open Dashboard &rarr;</a>
       </div>
-    </nav>
+    </div>
+  </nav>
 
+  <div class="wrap">
     <section class="hero">
-      <div class="pill">Zero Upfront Cost &middot; Pay Only 8% on Cash Recovered</div>
-      <h1>Get Your Overdue B2B Invoices Paid—Without Hiring a Collection Agency</h1>
-      <p class="sub">Connect QuickBooks or upload past-due invoices in 2 minutes. ClearDue sends polite, automated email &amp; SMS nudges with a 1-click ACH, Apple Pay, or 3-installment payment link.</p>
+      <div class="pill">$0 Upfront &middot; Pay Only 8% When Cash Lands</div>
+      <h1>Get Overdue B2B Invoices Paid Without Burning Customer Relationships</h1>
+      <p class="sub">Connect QuickBooks in two minutes. ClearDue sends polite email, SMS, and verified RCS reminders with a 1-click ACH, Apple Pay, or 3-month payment plan link.</p>
       <div class="cta-row">
-        <a class="btn btn-primary" href="/dashboard">Launch Live Dashboard</a>
-        <a class="btn btn-ghost" href="/pay/pay-northstar-4820">Test Customer Pay Portal</a>
+        <a class="btn btn-primary" href="/dashboard">Launch Interactive Dashboard</a>
+        <a class="btn btn-ghost" href="/pay/pay-northstar-4820">Try 1-Click Customer Pay Link</a>
       </div>
     </section>
 
-    <div class="grid">
+    <div id="how" class="steps">
       <div class="card">
-        <h3>1. Connect in 2 Minutes</h3>
-        <p>Link Stripe Connect Express and import any invoice 15+ days past due. No long-term contracts, no setup fees.</p>
+        <div class="step-num">1</div>
+        <h3>Sync Overdue Invoices</h3>
+        <p>Connect QuickBooks Online in one click (or add invoices manually). Only balances past due are imported.</p>
       </div>
       <div class="card">
-        <h3>2. Polite 5-Touch Cadence</h3>
-        <p>Human-sounding reminders over email and SMS give buyers an instant 1-click pay link or automatic 3-part installment plan.</p>
+        <div class="step-num">2</div>
+        <h3>Send Polite Nudges</h3>
+        <p>Automated, branded email &amp; RCS/SMS reminders let tight-cash-flow buyers pay in full or pick a 3-part plan.</p>
       </div>
       <div class="card">
-        <h3>3. Instant Daily Payouts</h3>
-        <p>The moment your customer pays, 92% settles straight to your bank and reminders stop automatically.</p>
+        <div class="step-num">3</div>
+        <h3>Get Paid Daily</h3>
+        <p>92% deposits directly to your bank via Stripe Connect, and reminders stop automatically the instant they pay.</p>
       </div>
     </div>
 
-    <div class="compare">
-      <h2 style="margin:0 0 6px;">Why Businesses Switch From Collection Agencies</h2>
-      <p style="margin:0; color:var(--muted); font-size:14px;">Keep 92% of your money and keep your customer.</p>
+    <div id="compare" class="compare">
+      <h2 style="margin:0 0 4px; font-size:20px;">Why Local Businesses Ditch Collection Agencies</h2>
+      <p style="margin:0; color:var(--muted); font-size:14px;">Keep 92% of your revenue and keep your repeat buyers.</p>
       <table>
         <thead>
           <tr><th>Feature</th><th>Traditional Collection Agency</th><th>ClearDue</th></tr>
         </thead>
         <tbody>
-          <tr><td>Fee on recovered cash</td><td>35% &ndash; 50%</td><td class="good">Flat 8%</td></tr>
-          <tr><td>Customer relationship</td><td>Aggressive calls, burned bridges</td><td class="good">Polite branded nudges + 3-pay plans</td></tr>
-          <tr><td>Payout speed</td><td>30 &ndash; 60 days after settlement</td><td class="good">Daily via Stripe Connect</td></tr>
-          <tr><td>Time to start</td><td>Weeks of paperwork</td><td class="good">Under 2 minutes</td></tr>
+          <tr><td>Fee on recovered cash</td><td>35% &ndash; 50%</td><td class="good">Flat 8% ($0 if uncollected)</td></tr>
+          <tr><td>Customer experience</td><td>Hostile calls, burned bridges</td><td class="good">Polite nudges + 1-click 3-pay plan</td></tr>
+          <tr><td>Payout speed</td><td>30 &ndash; 60 days</td><td class="good">Daily via Stripe Connect</td></tr>
+          <tr><td>Setup time</td><td>Weeks of paperwork</td><td class="good">Under 2 minutes</td></tr>
         </tbody>
       </table>
     </div>
