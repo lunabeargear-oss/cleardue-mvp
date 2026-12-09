@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create Free Account — ClearDue Client Portal</title>
+  <style>
+    :root { --bg: #0b1020; --surface: #121a2f; --surface2: #18233d; --border: #253352; --text: #f8fafc; --muted: #94a3b8; --accent: #3b82f6; --accent-hover: #2563eb; --green: #10b981; --red: #ef4444; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); display: flex; flex-direction: column; }
+    .topnav { border-bottom: 1px solid var(--border); background: rgba(11,16,32,0.9); }
+    .topnav-inner { max-width: 1080px; margin: 0 auto; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; }
+    .brand { font-weight: 800; font-size: 20px; color: var(--text); text-decoration: none; }
+    .brand span { color: var(--accent); }
+    .nav-link { color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 600; }
+    .nav-link:hover { color: var(--text); }
+    .center { flex: 1; display: flex; align-items: center; justify-content: center; padding: 32px 18px; }
+    .card { width: 100%; max-width: 440px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 28px; }
+    .pill { display: inline-block; padding: 4px 11px; border-radius: 999px; background: rgba(16,185,129,0.14); color: var(--green); font-size: 12px; font-weight: 600; margin-bottom: 12px; }
+    h1 { margin: 0 0 6px; font-size: 22px; }
+    .sub { color: var(--muted); font-size: 13.5px; margin: 0 0 20px; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 12.5px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+    .field input { width: 100%; padding: 11px 13px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 14px; }
+    .field input:focus { outline: 2px solid rgba(59,130,246,0.45); border-color: var(--accent); }
+    .btn { width: 100%; padding: 12px; border-radius: 10px; border: none; background: var(--accent); color: #fff; font-weight: 700; font-size: 14.5px; cursor: pointer; margin-top: 6px; }
+    .btn:hover { background: var(--accent-hover); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .error { display: none; background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.45); color: #fecaca; padding: 10px 12px; border-radius: 9px; font-size: 13px; margin-bottom: 14px; }
+    .foot { text-align: center; margin-top: 18px; font-size: 13.5px; color: var(--muted); }
+    .foot a { color: #93c5fd; text-decoration: none; font-weight: 600; }
+    .foot a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <nav class="topnav">
+    <div class="topnav-inner">
+      <a class="brand" href="/">Clear<span>Due</span></a>
+      <a class="nav-link" href="/login">Already have an account? Sign In &rarr;</a>
+    </div>
+  </nav>
+
+  <main class="center">
+    <div class="card">
+      <div class="pill">$0 Upfront &middot; Private Client Workspace</div>
+      <h1>Create your free account</h1>
+      <p class="sub">Get your own isolated dashboard to connect QuickBooks Online, send polite reminders, and collect 92% directly to your bank.</p>
+      <div id="err" class="error"></div>
+      <form id="signup-form">
+        <div class="field">
+          <label for="companyName">Company Name</label>
+          <input id="companyName" type="text" autocomplete="organization" placeholder="Acme Mechanical Supply LLC" required>
+        </div>
+        <div class="field">
+          <label for="email">Work Email</label>
+          <input id="email" type="email" autocomplete="email" placeholder="billing@company.com" required>
+        </div>
+        <div class="field">
+          <label for="password">Password (min 8 characters)</label>
+          <input id="password" type="password" autocomplete="new-password" minlength="8" placeholder="Create a password" required>
+        </div>
+        <button id="submit-btn" class="btn" type="submit">Create Free Account</button>
+      </form>
+      <div class="foot">Already registered? <a href="/login">Sign In</a></div>
+    </div>
+  </main>
+
+  <script>
+    const form = document.getElementById('signup-form');
+    const errEl = document.getElementById('err');
+    const btn = document.getElementById('submit-btn');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errEl.style.display = 'none';
+      btn.disabled = true;
+      btn.textContent = 'Creating workspace...';
+      try {
+        const res = await fetch('/api/auth/signup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            companyName: document.getElementById('companyName').value,
+            email: document.getElementById('email').value,
+            password: document.getElementById('password').value
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          errEl.textContent = data.error || 'Could not create account.';
+          errEl.style.display = 'block';
+          btn.disabled = false;
+          btn.textContent = 'Create Free Account';
+          return;
+        }
+        window.location.href = '/dashboard';
+      } catch {
+        errEl.textContent = 'Network error. Please try again.';
+        errEl.style.display = 'block';
+        btn.disabled = false;
+        btn.textContent = 'Create Free Account';
+      }
+    });
+  </script>
+</body>
+</html>

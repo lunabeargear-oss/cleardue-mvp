@@ -5,9 +5,14 @@ services:
     plan: free
     buildCommand: npm install
     startCommand: npm start
+    healthCheckPath: /health
     envVars:
       - key: NODE_ENV
         value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
       - key: SUCCESS_FEE_BPS
         value: "800"
       - key: DEMO_MODE

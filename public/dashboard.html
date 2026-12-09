@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ClearDue — Dashboard</title>
+  <title>ClearDue — Client Portal Dashboard</title>
   <style>
-    :root { --bg: #0b1020; --surface: #121a2f; --surface2: #18233d; --border: #253352; --text: #f8fafc; --muted: #94a3b8; --accent: #3b82f6; --accent-hover: #2563eb; --green: #10b981; --qbo: #2ca01c; --amber: #f59e0b; }
+    :root { --bg: #0b1020; --surface: #121a2f; --surface2: #18233d; --border: #253352; --text: #f8fafc; --muted: #94a3b8; --accent: #3b82f6; --accent-hover: #2563eb; --green: #10b981; --qbo: #2ca01c; --amber: #f59e0b; --red: #ef4444; }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
     .topnav { position: sticky; top: 0; z-index: 40; backdrop-filter: blur(10px); background: rgba(11,16,32,0.9); border-bottom: 1px solid var(--border); }
@@ -16,6 +16,7 @@
     .nav-tab { color: var(--muted); text-decoration: none; font-size: 13px; font-weight: 600; padding: 7px 12px; border-radius: 8px; }
     .nav-tab:hover { color: var(--text); background: var(--surface); }
     .nav-tab.active { color: #fff; background: var(--surface2); }
+    .user-chip { font-size: 12px; color: var(--muted); padding: 6px 10px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); }
     .wrap { max-width: 1120px; margin: 0 auto; padding: 22px 18px 64px; }
     .page-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
     .page-title { margin: 0; font-size: 22px; font-weight: 700; }
@@ -76,8 +77,9 @@
       <div class="nav-tabs">
         <a class="nav-tab" href="/">Overview</a>
         <a class="nav-tab active" href="/dashboard">Dashboard</a>
-        <a class="nav-tab" href="/pay/pay-northstar-4820">Customer Pay Portal</a>
+        <span id="user-email" class="user-chip" style="display:none;"></span>
         <button class="btn btn-primary" onclick="openAddModal()">+ Add Invoice</button>
+        <button class="btn btn-ghost" onclick="logout()">Sign Out</button>
       </div>
     </div>
   </nav>
@@ -86,7 +88,7 @@
     <div class="page-head">
       <div>
         <h1 class="page-title" id="merch-name">Accounts Receivable Recovery</h1>
-        <div class="page-sub">Connect QuickBooks, send polite reminders, and collect 92% automatically via Stripe Connect.</div>
+        <div class="page-sub">Private client workspace &middot; Connect QuickBooks, send polite reminders, and collect 92% via Stripe Connect.</div>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button id="btn-sync-top" class="btn btn-qbo" style="display:none;" onclick="syncQbo()">Sync QuickBooks Invoices</button>
@@ -125,7 +127,7 @@
             <div class="setup-desc">Preview the Email + Verified RCS Rich Card below.</div>
           </div>
           <div id="step-nudge-action">
-            <button class="btn btn-primary" style="width:100%;" onclick="nudgeFirstOverdue()">Send Sample Reminder</button>
+            <button class="btn btn-primary" style="width:100%;" onclick="nudgeFirstOverdue()">Send First Reminder</button>
           </div>
         </div>
       </div>
@@ -221,10 +223,24 @@
       renderTable();
     }
 
+    async function logout() {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      window.location.href = '/login';
+    }
+
     async function load() {
       const res = await fetch('/api/state');
+      if (res.status === 401) {
+        window.location.href = '/login';
+        return;
+      }
       state = await res.json();
       document.getElementById('merch-name').textContent = state.merchant.companyName;
+      if (state.user && state.user.email) {
+        const emailEl = document.getElementById('user-email');
+        emailEl.textContent = state.user.email;
+        emailEl.style.display = 'inline-block';
+      }
       document.getElementById('demo-pill').style.display = state.demoMode ? 'inline-block' : 'none';
       document.getElementById('k-overdue').textContent = fmt(state.metrics.totalOverdueCents);
       document.getElementById('k-recovered').textContent = fmt(state.metrics.totalRecoveredCents);
@@ -271,7 +287,9 @@
       });
       const tbody = document.getElementById('inv-body');
       if (!rows.length) {
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px;">No invoices match this filter.</td></tr>';
+        tbody.innerHTML = state.invoices.length === 0
+          ? '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:28px;">No invoices yet. Connect QuickBooks above or click <strong>+ Add Invoice</strong> to create your first 1-click payment link.</td></tr>'
+          : '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px;">No invoices match this filter.</td></tr>';
         return;
       }
       tbody.innerHTML = rows.map(inv => `
@@ -316,7 +334,7 @@
       if (!state) return;
       const first = state.invoices.find(i => i.status !== 'paid');
       if (first) sendNudge(first.id);
-      else showToast('All invoices are already paid! Add a new invoice or sync QuickBooks.');
+      else showToast('Add an invoice or sync QuickBooks first, then send your first reminder.');
     }
 
     async function sendNudge(id) {
